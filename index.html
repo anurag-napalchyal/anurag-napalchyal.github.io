@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Game Design Portfolio</title>
+  <meta name="description" content="Game design portfolio">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="home">
+  <header class="site-header">
+    <a class="logo" href="index.html" aria-label="Home" id="logo"></a>
+    <nav class="pills" aria-label="Primary">
+      <a href="#work">work</a>
+      <a href="#experience-section">experience</a>
+      <a href="#about">about</a>
+      <a href="#contact">contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero-arrows">
+        <button type="button" class="round-btn" id="scene-prev" aria-label="Previous scene">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        </button>
+        <button type="button" class="round-btn" id="scene-next" aria-label="Next scene">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div class="stage" id="stage" aria-label="Game stamps. Click to stamp, drag a stamp to move and turn it"></div>
+
+      <div class="hero-text">
+        <h1>
+          <span class="h1-main">I'm <span data-site-name>Your Name</span>,</span>
+          <span class="h1-sub" id="hero-role">game designer</span>
+        </h1>
+        <div class="scene-info">
+          <span class="scene-count" id="scene-count">01 / 01</span>
+          <span class="scene-caption" id="scene-caption"></span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section work" id="work">
+      <h2 class="big-title">Work</h2>
+      <p class="big-sub" id="hero-intro"></p>
+      <div class="chips" id="filters" role="group" aria-label="Filter projects"></div>
+      <div class="grid" id="project-grid"></div>
+    </section>
+
+    <section class="section" id="experience-section">
+      <h2 class="big-title">Experience</h2>
+      <ul class="experience" id="experience"></ul>
+    </section>
+
+    <section class="section about" id="about">
+      <h2 class="big-title">About</h2>
+      <div class="about-cols">
+        <div class="prose" id="about-text"></div>
+        <div>
+          <h3 class="small-title">Skills</h3>
+          <ul class="chips static" id="skills"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="connect" id="contact">
+    <div class="connect-inner">
+      <div>
+        <h2>Let's make<br>something fun?</h2>
+        <p>A role, a project, or just a chat about games. My door is open.</p>
+      </div>
+      <div class="connect-links" id="contact-links"></div>
+    </div>
+    <div class="stamp-strip" id="stamp-strip" aria-hidden="true"></div>
+    <div class="connect-foot">© <span id="year"></span> <span data-site-name>Your Name</span></div>
+  </footer>
+
+  <script src="js/site.js"></script>
+  <script src="js/projects.js"></script>
+  <script src="js/stamps.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
