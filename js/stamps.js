@@ -91,6 +91,20 @@ const STAMP_EMBLEMS = {
     </g>`,
 
   // Personal mark used for the site logo
+  // Game menu stamps (shoot to start, play again, next stage)
+  target: (c, a) => `
+    <circle cx="50" cy="53" r="34" fill="#fff"/>
+    <circle cx="50" cy="53" r="26" fill="${a}"/>
+    <circle cx="50" cy="53" r="17" fill="#fff"/>
+    <circle cx="50" cy="53" r="8" fill="${a}"/>
+    <path d="M50 12v14M50 80v14M9 53h14M77 53h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  again: (c, a) => `
+    <circle cx="50" cy="53" r="32" fill="#fff"/>
+    <path d="M66 44a18 18 0 1 0 2 15" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round"/>
+    <path d="M58 33l10 11-14 3z" fill="${a}" stroke="${a}" stroke-width="3" stroke-linejoin="round"/>`,
+  next: (c, a) => `
+    <circle cx="50" cy="53" r="32" fill="#fff"/>
+    <path d="M34 53h28M52 41l13 12-13 12" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   monogram: (c, a) => `
     <circle cx="50" cy="52" r="30" fill="${a}"/>
     <text x="50" y="62" text-anchor="middle" font-size="28" font-weight="800" fill="#1b1b1b" font-family="Plus Jakarta Sans, sans-serif">AN</text>`,

@@ -72,134 +72,348 @@ function contactLinks() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Hero: a stamp playground with one scene per game                     */
+/* Hero: Stamp Shooter. Game stamps pop up, shoot them before they go. */
+/* Nine stages, each harder than the last. 30-second rounds.            */
 /* ------------------------------------------------------------------ */
+
+const ROUND_SECONDS = 30;
+const STAGE_COUNT = 9;
+const STAGE_NAMES = ["Warm-up", "Easy", "Easy+", "Steady", "Moving", "Moving+", "Quick", "Quicker", "Mayhem"];
+const BEST_KEY = "stampShooterBest";
+
+/** Difficulty for stage n (1–9). */
+function stageSettings(n) {
+  const t = (n - 1) / (STAGE_COUNT - 1);
+  return {
+    name: STAGE_NAMES[n - 1],
+    life: Math.round(1800 - 1150 * t), // ms a stamp stays up
+    every: Math.round(950 - 600 * t), // ms between pop-ups
+    max: 2 + Math.round(4 * t), // stamps on screen at once
+    scale: 1 - 0.35 * t, // stamps get smaller
+    drift: n >= 5 ? 50 + 40 * (n - 5) : 0, // px per second, from stage 5
+  };
+}
+
+function loadBest() {
+  try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch { return {}; }
+}
 
 function initStage() {
   const hero = $("#hero");
   const stage = $("#stage");
-  const scenes = [
-    { all: true, color: "#111111", caption: "Game stamps. Click anywhere to stamp, drag one to move and turn it." },
-    ...PROJECTS.map((p) => ({ project: p, color: p.stamp.color, caption: `${p.title}. ${[p.role, p.studio].filter(Boolean).join(", ")}` })),
-  ];
-  let current = 0;
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const colors = ["#111111", ...PROJECTS.map((p) => p.stamp.color)];
+  const best = loadBest();
+
+  // HUD, menu stamps and the side note live inside the stage.
+  const hud = el("div", { class: "hud", "aria-live": "off" });
+  const hudHits = el("span", { class: "hud-item" });
+  const hudAway = el("span", { class: "hud-item" });
+  const hudTime = el("span", { class: "hud-item hud-time" });
+  const restartBtn = el("button", { type: "button", class: "hud-restart", "aria-label": "Reset round", text: "↺" });
+  hud.append(hudHits, hudAway, hudTime, restartBtn);
+  const menu = el("div", { class: "menu" });
+  const note = el("div", { class: "game-note", "aria-live": "polite" });
+  const fxLayer = el("div", { class: "fx-layer" });
+  stage.append(fxLayer, hud, menu, note);
+
+  let level = 1;
+  let state = "idle"; // idle | playing | paused | over
+  let live = [];
+  let hits = 0, away = 0, shots = 0;
+  let endAt = 0, nextSpawn = 0, last = 0, pausedLeft = 0, pausedAt = 0;
   let z = 10;
-  let dropped = [];
 
-  const size = () => Math.max(84, Math.min(170, stage.clientWidth / 6.5));
+  const size = () => Math.max(78, Math.min(150, stage.clientWidth / 7));
 
-  function place(piece, x, y, r) {
-    piece._x = x; piece._y = y; piece._r = r;
-    piece.style.left = `${x}px`;
-    piece.style.top = `${y}px`;
-    piece.style.transform = `translate(-50%, -50%) rotate(${r}deg)`;
+  function updateHud(now = performance.now()) {
+    const left = state === "playing" ? Math.max(0, endAt - now) : state === "paused" ? pausedLeft : state === "over" ? 0 : ROUND_SECONDS * 1000;
+    const s = Math.ceil(left / 1000);
+    hudHits.textContent = `Hits ${hits}`;
+    hudAway.textContent = `Got away ${away}`;
+    hudTime.textContent = `0:${String(s).padStart(2, "0")}`;
+    hudTime.classList.toggle("low", state === "playing" && s <= 5);
+    restartBtn.hidden = state !== "playing";
   }
 
-  function addPiece(project, x, y, r, w, delay = 0) {
-    const piece = el("div", { class: "piece", "data-id": project.id }, [
+  // Menu stamps: shoot one to start, replay or move on.
+  const MENU = {
+    start: { emblem: "target", color: "#FFD23F", accent: "#FF3B30", label: "Shoot to start" },
+    again: { emblem: "again", color: "#FFD23F", accent: "#141414", label: "Play again" },
+    next: { emblem: "next", color: "#FFD23F", accent: "#141414", label: "Next stage" },
+  };
+
+  function menuStamp(kind, action) {
+    const b = el("button", { type: "button", class: `menu-stamp menu-${kind}`, "aria-label": MENU[kind].label, html: stampSVG(MENU[kind]) });
+    b.style.setProperty("--r", `${rand(-8, 8).toFixed(1)}deg`);
+    b.addEventListener("click", (e) => {
+      if (menu.classList.contains("leaving")) return;
+      const rect = stage.getBoundingClientRect();
+      const r = b.getBoundingClientRect();
+      const x = (e.clientX || r.left + r.width / 2) - rect.left;
+      const y = (e.clientY || r.top + r.height / 2) - rect.top;
+      fx(x, y, "fx-hit", "");
+      bulletHole(b, x, y);
+      b.classList.add("shot");
+      menu.classList.add("leaving");
+      setTimeout(action, reduceMotion ? 0 : 420);
+    });
+    return b;
+  }
+
+  function showMenu(mode, isBest) {
+    const st = stageSettings(level);
+    menu.className = "menu";
+    note.replaceChildren();
+    if (mode === "start") {
+      menu.replaceChildren(menuStamp("start", start));
+      note.append(
+        el("strong", { text: `Stage ${level} · ${st.name}` }),
+        el("span", { text: `Shoot the stamp to start, then hit as many game stamps as you can in ${ROUND_SECONDS} seconds.` }),
+        el("span", { text: best[level] ? `Best: ${best[level]} hits` : "No score yet" }),
+      );
+    } else {
+      const acc = shots ? Math.round((hits / shots) * 100) : 0;
+      const stamps = [menuStamp("again", start)];
+      if (level < STAGE_COUNT) stamps.push(menuStamp("next", () => setLevel(level + 1)));
+      menu.replaceChildren(...stamps);
+      note.append(
+        el("strong", { text: `Time's up · ${hits} hits` }),
+        el("span", { text: `${away} got away · ${acc}% accuracy` }),
+        el("span", { text: isBest ? "New best for this stage!" : `Best: ${best[level]} hits` }),
+      );
+    }
+    menu.hidden = false;
+    note.hidden = false;
+  }
+
+  function clearTargets() {
+    live.forEach((t) => t.node.remove());
+    live = [];
+  }
+
+  function setLevel(n) {
+    stop();
+    level = ((n - 1 + STAGE_COUNT) % STAGE_COUNT) + 1;
+    const st = stageSettings(level);
+    const color = colors[(level - 1) % colors.length];
+    hero.style.setProperty("--scene-bg", color);
+    hero.dataset.ink = isLight(color) ? "dark" : "light";
+    $("#scene-count").textContent = `Stage ${String(level).padStart(2, "0")} / ${String(STAGE_COUNT).padStart(2, "0")}`;
+    const parts = [`${st.name}. Stamps stay up for ${(st.life / 1000).toFixed(1)}s`, `up to ${st.max} at once`];
+    if (st.drift) parts.push("and they move");
+    $("#scene-caption").textContent = `${parts.join(", ")}.`;
+    hits = away = shots = 0;
+    updateHud();
+    showMenu("start");
+  }
+
+  function stop() {
+    state = "idle";
+    cancelAnimationFrame(initStage._raf);
+    clearTargets();
+    fxLayer.replaceChildren();
+  }
+
+  function start() {
+    stop();
+    hits = away = shots = 0;
+    z = 10;
+    state = "playing";
+    const now = performance.now();
+    endAt = now + ROUND_SECONDS * 1000;
+    nextSpawn = now + 350;
+    last = now;
+    menu.hidden = true;
+    note.hidden = true;
+    updateHud(now);
+    initStage._raf = requestAnimationFrame(loop);
+  }
+
+  function finish() {
+    state = "over";
+    cancelAnimationFrame(initStage._raf);
+    live.forEach((t) => vanish(t, false));
+    live = [];
+    const isBest = hits > (best[level] || 0);
+    if (isBest) {
+      best[level] = hits;
+      try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch {}
+    }
+    updateHud();
+    showMenu("over", isBest);
+  }
+
+  function spawn(now) {
+    const st = stageSettings(level);
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const w = size() * st.scale * rand(0.88, 1.1);
+    const h = w * 1.25;
+    const top = Math.max(0, hud.offsetTop + hud.offsetHeight) + 12;
+    let x = 0, y = 0;
+    for (let i = 0; i < 10; i++) {
+      x = rand(w / 2 + 6, W - w / 2 - 6);
+      y = rand(top + h / 2, H - h / 2 - 6);
+      if (live.every((t) => Math.hypot(t.x - x, t.y - y) > w * 1.05)) break;
+    }
+    const project = PROJECTS[Math.floor(Math.random() * PROJECTS.length)];
+    const node = el("div", { class: "piece target", "data-id": project.id }, [
       el("div", { class: "piece-inner", html: stampSVG(project.stamp, { year: stampYear(project) }) }),
     ]);
-    piece.style.width = `${w}px`;
-    piece.style.zIndex = ++z;
-    if (!reduceMotion) piece.firstChild.style.animationDelay = `${delay}ms`;
-    else piece.firstChild.style.animation = "none";
-    place(piece, x, y, r);
-    stage.append(piece);
-    return piece;
+    node.style.width = `${w}px`;
+    node.style.zIndex = ++z;
+    if (reduceMotion) node.firstChild.style.animation = "none";
+    const angle = rand(0, Math.PI * 2);
+    const t = {
+      node, x, y, w, h, r: rand(-18, 18),
+      vx: Math.cos(angle) * st.drift, vy: Math.sin(angle) * st.drift,
+      dies: now + st.life * rand(0.9, 1.15),
+    };
+    position(t);
+    stage.insertBefore(node, hud);
+    live.push(t);
   }
 
-  function layout() {
-    stage.querySelectorAll(".piece").forEach((n) => n.remove());
-    dropped = [];
-    const scene = scenes[current];
-    const W = stage.clientWidth, H = stage.clientHeight, s = size();
-    const rand = (a, b) => a + Math.random() * (b - a);
-
-    if (scene.all) {
-      const n = PROJECTS.length;
-      const cols = W < 720 ? 4 : n;
-      const rows = Math.ceil(n / cols);
-      const w = Math.min(s, (W / cols) * 0.78);
-      PROJECTS.forEach((p, i) => {
-        const col = i % cols, row = Math.floor(i / cols);
-        const x = ((col + 0.5) / cols) * W;
-        const y = H / 2 + (row - (rows - 1) / 2) * w * 1.45;
-        addPiece(p, x, y, rand(-14, 14), w, i * 70);
-      });
-    } else {
-      const spots = [[0.16, 0.38], [0.4, 0.66], [0.62, 0.3], [0.84, 0.62], [0.3, 0.2], [0.7, 0.82]];
-      const count = W < 720 ? 4 : 6;
-      spots.slice(0, count).forEach(([fx, fy], i) => {
-        addPiece(scene.project, fx * W, fy * H, rand(-28, 28), s * rand(0.8, 1.15), i * 80);
-      });
-    }
+  function position(t) {
+    t.node.style.left = `${t.x}px`;
+    t.node.style.top = `${t.y}px`;
+    t.node.style.transform = `translate(-50%, -50%) rotate(${t.r}deg)`;
   }
 
-  function setScene(i) {
-    current = (i + scenes.length) % scenes.length;
-    const scene = scenes[current];
-    hero.style.setProperty("--scene-bg", scene.color);
-    hero.dataset.ink = isLight(scene.color) ? "dark" : "light";
-    $("#scene-count").textContent = `${String(current + 1).padStart(2, "0")} / ${String(scenes.length).padStart(2, "0")}`;
-    $("#scene-caption").textContent = scene.caption;
-    layout();
+  function vanish(t, counts) {
+    if (counts) away++;
+    t.dead = true;
+    t.node.classList.add("gone");
+    setTimeout(() => t.node.remove(), reduceMotion ? 0 : 260);
   }
 
-  // Click to stamp, drag to move and turn, tap a stamp to open its game.
-  let drag = null;
-  stage.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    const piece = e.target.closest(".piece");
-    const rect = stage.getBoundingClientRect();
-    drag = { piece, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: 0, rect };
-    if (piece) {
-      piece.style.zIndex = ++z;
-      piece.classList.add("dragging");
-      stage.setPointerCapture(e.pointerId);
-    }
-  });
+  function loop(now) {
+    if (state !== "playing") return;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const st = stageSettings(level);
+    const W = stage.clientWidth, H = stage.clientHeight;
+    const top = Math.max(0, hud.offsetTop + hud.offsetHeight) + 12;
 
-  stage.addEventListener("pointermove", (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.lastX, dy = e.clientY - drag.lastY;
-    drag.lastX = e.clientX; drag.lastY = e.clientY;
-    drag.moved += Math.abs(dx) + Math.abs(dy);
-    if (drag.piece && drag.moved > 4) {
-      const p = drag.piece;
-      place(p, p._x + dx, p._y + dy, Math.max(-50, Math.min(50, p._r + dx * 0.15)));
+    if (now >= nextSpawn) {
+      if (live.length < st.max) spawn(now);
+      nextSpawn = now + st.every * rand(0.7, 1.3);
     }
-  });
 
-  function endDrag(e) {
-    if (!drag) return;
-    const { piece, moved, rect } = drag;
-    if (piece) piece.classList.remove("dragging");
-    if (moved <= 4) {
-      if (!piece && e.type === "pointerup") {
-        const scene = scenes[current];
-        const project = scene.all ? PROJECTS[Math.floor(Math.random() * PROJECTS.length)] : scene.project;
-        const x = e.clientX - rect.left, y = e.clientY - rect.top;
-        dropped.push(addPiece(project, x, y, -30 + Math.random() * 60, size() * (0.75 + Math.random() * 0.4)));
-        if (dropped.length > 24) dropped.shift().remove();
+    live = live.filter((t) => {
+      if (now >= t.dies) { vanish(t, true); return false; }
+      if (t.vx || t.vy) {
+        t.x += t.vx * dt; t.y += t.vy * dt;
+        if (t.x < t.w / 2 || t.x > W - t.w / 2) t.vx *= -1;
+        if (t.y < top + t.h / 2 || t.y > H - t.h / 2) t.vy *= -1;
+        t.x = Math.max(t.w / 2, Math.min(W - t.w / 2, t.x));
+        t.y = Math.max(top + t.h / 2, Math.min(H - t.h / 2, t.y));
+        position(t);
+      }
+      return true;
+    });
+
+    updateHud(now);
+    if (now >= endAt) { finish(); return; }
+    initStage._raf = requestAnimationFrame(loop);
+  }
+
+  function fx(x, y, cls, text = "") {
+    const n = el("span", { class: `fx ${cls}` });
+    n.style.left = `${x}px`;
+    n.style.top = `${y}px`;
+    if (cls === "fx-hit") {
+      if (text) n.append(el("span", { class: "fx-plus", text }));
+      // Sparkles fly out in a ring.
+      const count = 10;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + rand(-0.25, 0.25);
+        const d = rand(38, 70);
+        const sp = el("span", { class: i % 3 ? "spark" : "spark star" });
+        sp.style.setProperty("--dx", `${Math.cos(a) * d}px`);
+        sp.style.setProperty("--dy", `${Math.sin(a) * d}px`);
+        sp.style.setProperty("--c", ["#FFD23F", "#fff", "#FF8A3D"][i % 3]);
+        n.append(sp);
       }
     }
-    drag = null;
+    fxLayer.append(n);
+    setTimeout(() => n.remove(), 900);
   }
-  stage.addEventListener("pointerup", endDrag);
-  stage.addEventListener("pointercancel", endDrag);
 
-  $("#scene-prev").addEventListener("click", () => setScene(current - 1));
-  $("#scene-next").addEventListener("click", () => setScene(current + 1));
+  /** Leave a bullet hole in a stamp at the exact spot that was hit. */
+  function bulletHole(node, x, y) {
+    const rect = stage.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const cx = box.left + box.width / 2 - rect.left;
+    const cy = box.top + box.height / 2 - rect.top;
+    const m = (node.style.transform || getComputedStyle(node).getPropertyValue("--r")).match(/-?[\d.]+(?=deg)/);
+    const r = (-(m ? parseFloat(m[0]) : 0) * Math.PI) / 180;
+    const dx = x - cx, dy = y - cy;
+    const lx = dx * Math.cos(r) - dy * Math.sin(r);
+    const ly = dx * Math.sin(r) + dy * Math.cos(r);
+    const w = node.offsetWidth, h = node.offsetHeight;
+    const hole = el("span", { class: "bullet-hole" });
+    hole.style.left = `${50 + (lx / w) * 100}%`;
+    hole.style.top = `${50 + (ly / h) * 100}%`;
+    hole.style.transform = `translate(-50%, -50%) rotate(${rand(0, 360)}deg)`;
+    (node.querySelector(".piece-inner") || node).append(hole);
+  }
 
-  let lastW = stage.clientWidth;
-  window.addEventListener("resize", () => {
-    clearTimeout(initStage._t);
-    initStage._t = setTimeout(() => {
-      if (Math.abs(stage.clientWidth - lastW) > 40) { lastW = stage.clientWidth; layout(); }
-    }, 200);
+  function bumpHits() {
+    hudHits.classList.remove("bump");
+    void hudHits.offsetWidth;
+    hudHits.classList.add("bump");
+  }
+
+  // Shoot: pointerdown so taps feel instant.
+  stage.addEventListener("pointerdown", (e) => {
+    if (state !== "playing" || e.button > 0) return;
+    if (e.target.closest(".hud, .menu")) return;
+    const rect = stage.getBoundingClientRect();
+    const x = e.clientX - rect.left, y = e.clientY - rect.top;
+    shots++;
+    const node = e.target.closest(".target");
+    const t = node && live.find((l) => l.node === node && !l.dead);
+    if (t) {
+      hits++;
+      t.dead = true;
+      live = live.filter((l) => l !== t);
+      node.style.zIndex = ++z;
+      bulletHole(node, x, y);
+      node.classList.add("hit");
+      setTimeout(() => node.remove(), reduceMotion ? 0 : 650);
+      fx(x, y, "fx-hit", "+1");
+      bumpHits();
+    } else {
+      fx(x, y, "fx-miss");
+    }
+    updateHud();
   });
 
-  setScene(0);
+  restartBtn.addEventListener("click", () => setLevel(level)); // back to the "shoot to start" screen
+  $("#scene-prev").addEventListener("click", () => setLevel(level - 1));
+  $("#scene-next").addEventListener("click", () => setLevel(level + 1));
+
+  // Pause while the tab is hidden so the clock doesn't run out unseen.
+  document.addEventListener("visibilitychange", () => {
+    const now = performance.now();
+    if (document.hidden && state === "playing") {
+      state = "paused";
+      pausedLeft = endAt - now;
+      pausedAt = now;
+      cancelAnimationFrame(initStage._raf);
+    } else if (!document.hidden && state === "paused") {
+      const gap = now - pausedAt;
+      live.forEach((t) => (t.dies += gap));
+      nextSpawn += gap;
+      endAt = now + pausedLeft;
+      last = now;
+      state = "playing";
+      initStage._raf = requestAnimationFrame(loop);
+    }
+  });
+
+  setLevel(1);
 }
 
 /* ------------------------------------------------------------------ */
