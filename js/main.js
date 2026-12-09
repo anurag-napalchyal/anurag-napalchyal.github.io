@@ -67,7 +67,7 @@ function contactLinks() {
   const items = [];
   if (SITE.email) items.push(el("a", { href: `mailto:${SITE.email}`, text: "Email" }));
   for (const l of SITE.links) items.push(el("a", { href: l.url, text: l.label, target: "_blank", rel: "noopener" }));
-  if (SITE.resume) items.push(el("a", { href: SITE.resume, text: "Résumé", target: "_blank", rel: "noopener" }));
+  if (SITE.resume) items.push(el("a", { href: SITE.resume, text: "Download résumé", download: "Anurag_Napalchyal_Resume.pdf" }));
   return items;
 }
 
@@ -495,6 +495,7 @@ function renderHome() {
         el("div", {}, [
           el("strong", { text: job.title }),
           el("span", { class: "muted", text: ` · ${job.company}` }),
+          job.project ? el("div", { class: "exp-project", text: job.project }) : null,
           job.location ? el("div", { class: "exp-loc", text: job.location }) : null,
         ]),
       ])
@@ -502,6 +503,13 @@ function renderHome() {
   }
 
   $("#about-text").append(...paragraphs(SITE.about));
+  const edu = $("#education");
+  if (edu && SITE.education?.length) {
+    edu.append(...SITE.education.map((e) => el("li", {}, [
+      el("strong", { text: e.degree }),
+      el("span", { text: `${e.school} · ${e.period}` }),
+    ])));
+  } else if (edu) edu.previousElementSibling?.remove(), edu.remove();
   $("#skills").append(...SITE.skills.map((s) => el("li", { text: s.toLowerCase() })));
 
   const contact = contactLinks();

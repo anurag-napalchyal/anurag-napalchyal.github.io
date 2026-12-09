@@ -285,10 +285,15 @@ img { max-width: 100%; display: block; }
 .experience strong { font-family: var(--display); font-size: 19px; font-weight: 700; }
 .exp-period { color: var(--muted); font-size: 15px; padding-top: 2px; }
 .exp-loc { color: var(--muted); font-size: 14px; }
+.exp-project { font-size: 15px; margin-top: 2px; }
 
 /* About */
 .about-cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 56px; max-width: 1000px; margin: 0 auto; }
 .prose p { margin: 0 0 1em; }
+.edu-title { margin-top: 32px; }
+.education { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.education strong { display: block; font-family: var(--display); font-weight: 700; }
+.education span { color: var(--muted); font-size: 14px; }
 #about-text p { font-size: 21px; line-height: 1.55; }
 .small-title { font-family: var(--display); font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 6px 0 14px; }
 
@@ -386,7 +391,7 @@ article.prose img { border-radius: var(--radius); margin: 24px 0; }
   .card-stamp { width: 60px; right: -6px; }
   .experience li { grid-template-columns: 1fr; gap: 2px; }
   .about-cols { grid-template-columns: 1fr; gap: 32px; }
-  #about-text p { font-size: 18px; }
+    #about-text p { font-size: 18px; }
   .connect-inner { grid-template-columns: 1fr; padding: 80px 16px 24px; }
   .project-head { padding-top: 96px; }
   .project-stamp { width: 76px; }
