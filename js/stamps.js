@@ -73,7 +73,7 @@ const STAMP_EMBLEMS = {
       const x = (i % 4) * 16, y = Math.floor(i / 4) * 16;
       const dark = ch === "#";
       return `<rect x="${x}" y="${y}" width="16" height="16" fill="${dark ? "#1b1b1b" : "#fff"}" stroke="#1b1b1b" stroke-width="1.5"/>` +
-        (ch && !dark ? `<text x="${x + 8}" y="${y + 12}" text-anchor="middle" font-size="10" font-weight="800" fill="#1b1b1b" font-family="Plus Jakarta Sans, sans-serif">${ch}</text>` : "");
+        (ch && !dark ? `<text x="${x + 8}" y="${y + 12}" text-anchor="middle" font-size="10" font-weight="800" fill="#1b1b1b" font-family="Bricolage Grotesque, sans-serif">${ch}</text>` : "");
     }).join("")}</g>`;
   },
 
@@ -81,12 +81,12 @@ const STAMP_EMBLEMS = {
   cards: () => `
     <g transform="rotate(-14 50 60)">
       <rect x="22" y="26" width="36" height="52" rx="5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/>
-      <text x="28" y="40" font-size="11" font-weight="800" fill="#1b1b1b" font-family="Plus Jakarta Sans, sans-serif">A</text>
+      <text x="28" y="40" font-size="11" font-weight="800" fill="#1b1b1b" font-family="Bricolage Grotesque, sans-serif">A</text>
       <path d="M40 50 c-6 6 -10 10 -10 14 a5 5 0 0 0 9 2 l-2 5 h6 l-2 -5 a5 5 0 0 0 9 -2 c0 -4 -4 -8 -10 -14z" fill="#1b1b1b"/>
     </g>
     <g transform="rotate(12 50 60)">
       <rect x="42" y="24" width="36" height="52" rx="5" fill="#fff" stroke="#1b1b1b" stroke-width="1.5"/>
-      <text x="48" y="38" font-size="11" font-weight="800" fill="#D7263D" font-family="Plus Jakarta Sans, sans-serif">K</text>
+      <text x="48" y="38" font-size="11" font-weight="800" fill="#D7263D" font-family="Bricolage Grotesque, sans-serif">K</text>
       <path d="M60 68 c-8 -6 -12 -10 -12 -15 a6 6 0 0 1 12 -2 a6 6 0 0 1 12 2 c0 5 -4 9 -12 15z" fill="#D7263D"/>
     </g>`,
 
@@ -107,7 +107,7 @@ const STAMP_EMBLEMS = {
     <path d="M34 53h28M52 41l13 12-13 12" fill="none" stroke="${a}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`,
   monogram: (c, a) => `
     <circle cx="50" cy="52" r="30" fill="${a}"/>
-    <text x="50" y="62" text-anchor="middle" font-size="28" font-weight="800" fill="#1b1b1b" font-family="Plus Jakarta Sans, sans-serif">AN</text>`,
+    <text x="50" y="62" text-anchor="middle" font-size="28" font-weight="800" fill="#1b1b1b" font-family="Bricolage Grotesque, sans-serif">AN</text>`,
 };
 
 /*
@@ -156,8 +156,8 @@ function stampSVG(stamp, { year = "" } = {}) {
       <rect x="10" y="10" width="100" height="106" rx="3" fill="${stamp.color}"/>
       <g transform="translate(10 10)">${emblem}</g>
       <rect x="13" y="13" width="94" height="100" rx="2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1" stroke-dasharray="3 2"/>
-      ${year ? `<text x="17" y="27" font-size="9" font-weight="800" fill="#fff" stroke="#000" stroke-opacity=".45" stroke-width="2" paint-order="stroke" font-family="Plus Jakarta Sans, sans-serif">${year}</text>` : ""}
-      <text x="60" y="134" text-anchor="middle" font-size="${fs}" font-weight="800" letter-spacing=".5" fill="#1b1b1b" font-family="Plus Jakarta Sans, sans-serif">${label}</text>
+      ${year ? `<text x="17" y="27" font-size="9" font-weight="800" fill="#fff" stroke="#000" stroke-opacity=".45" stroke-width="2" paint-order="stroke" font-family="Bricolage Grotesque, sans-serif">${year}</text>` : ""}
+      <text x="60" y="134" text-anchor="middle" font-size="${fs}" font-weight="800" letter-spacing=".5" fill="#1b1b1b" font-family="Bricolage Grotesque, sans-serif">${label}</text>
     </g>
   </svg>`;
 }
