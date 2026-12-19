@@ -40,9 +40,17 @@ img { max-width: 100%; display: block; }
 .logo:hover { transform: rotate(-6deg) scale(1.08); }
 
 /* Logo: idle glint, letters bounce on hover (js), tear on click */
-.pixel-logo .px-front .px { animation: px-glint 5s linear infinite; animation-delay: calc(var(--c) * 45ms + 1.5s); }
+.pixel-logo .px-front .px { animation: px-glint 2.5s linear infinite; animation-delay: calc(var(--c) * 45ms + .6s); }
 .logo:hover .pixel-logo .px-front .px { animation: none; }
-@keyframes px-glint { 0%, 5%, 100% { fill: var(--px); } 2.5% { fill: #fff; } }
+/* Idle: a shine sweeps diagonally across the whole stamp every few seconds. */
+.pixel-logo .logo-shine { transform: skewX(-20deg) translateX(0); animation: logo-shine 2.5s ease-in-out .6s infinite; }
+.logo:hover .pixel-logo .logo-shine, .logo-half .logo-shine { animation: none; opacity: 0; }
+@keyframes logo-shine {
+  0% { transform: skewX(-20deg) translateX(0); }
+  40% { transform: skewX(-20deg) translateX(260px); }
+  100% { transform: skewX(-20deg) translateX(260px); }
+}
+@keyframes px-glint { 0%, 10%, 100% { fill: var(--px); } 5% { fill: #fff; } }
 .logo { perspective: 300px; }
 .logo.tearing > svg { opacity: 0; }
 .logo-half { position: absolute; inset: 0; pointer-events: none; transform-origin: 50% 100%; will-change: transform, opacity; }
@@ -252,16 +260,13 @@ img { max-width: 100%; display: block; }
 
 .hero-text {
   position: relative; z-index: 5;
-  margin: 0 24px; padding: 28px 0 40px;
+  margin: 0 24px; padding: 28px 0 18px;
   border-top: 1px solid var(--hero-muted);
   pointer-events: none;
 }
 .hero h1 { margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
 .h1-main { display: block; font-size: clamp(38px, 6.4vw, 92px); }
 .h1-sub { display: block; font-size: clamp(26px, 4vw, 58px); color: var(--hero-muted); }
-.scene-info { margin-top: 22px; display: flex; flex-direction: column; gap: 2px; }
-.scene-count { font-family: var(--display); font-weight: 800; font-size: 22px; }
-.scene-caption { color: var(--hero-muted); font-size: 18px; max-width: 60ch; }
 
 /* ---------- Sections ---------- */
 .section { padding: 110px 24px; max-width: var(--max); margin: 0 auto; }
@@ -425,7 +430,6 @@ article.prose img { border-radius: var(--radius); margin: 24px 0; }
   .fx-plus { font-size: 34px; }
   .game-note { max-width: 190px; font-size: 12px; bottom: 8px; }
   .hero-text { margin: 0 16px; }
-  .scene-caption { font-size: 16px; }
   .section { padding: 80px 16px; }
   .grid { grid-template-columns: 1fr; gap: 48px; }
   .card-stamp { width: 60px; right: -6px; }

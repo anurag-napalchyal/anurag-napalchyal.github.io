@@ -344,14 +344,9 @@ function initStage() {
   function setLevel(n) {
     stop();
     level = ((n - 1 + STAGE_COUNT) % STAGE_COUNT) + 1;
-    const st = stageSettings(level);
     const color = colors[(level - 1) % colors.length];
     hero.style.setProperty("--scene-bg", color);
     hero.dataset.ink = isLight(color) ? "dark" : "light";
-    $("#scene-count").textContent = `Stage ${String(level).padStart(2, "0")} / ${String(STAGE_COUNT).padStart(2, "0")}`;
-    const parts = [`${st.name}. Stamps stay up for ${(st.life / 1000).toFixed(1)}s`, `up to ${st.max} at once`];
-    if (st.drift) parts.push("and they move");
-    $("#scene-caption").textContent = `${parts.join(", ")}.`;
     hits = away = shots = 0;
     updateHud();
     showMenu("start");

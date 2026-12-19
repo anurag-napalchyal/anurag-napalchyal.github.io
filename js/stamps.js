@@ -204,12 +204,20 @@ function pixelLogoSVG(letters = "AN", { panel = "#141414", front = "#FFD23F", sh
     return `<g class="glyph" data-x="${gx}" data-y="${oy}"><g class="px-shadow" fill="${shadow}">${sh}</g><g class="px-front" fill="${front}">${px}</g></g>`;
   });
   return `<svg class="stamp-svg pixel-logo" viewBox="0 0 120 150" shape-rendering="crispEdges" role="img" aria-label="${letters}" style="--px:${front}">
-    <defs><mask id="${id}"><rect width="120" height="150" fill="#fff"/><g fill="#000">${holes}</g></mask></defs>
+    <defs>
+      <mask id="${id}"><rect width="120" height="150" fill="#fff"/><g fill="#000">${holes}</g></mask>
+      <linearGradient id="${id}-shine" x1="0" x2="1" y1="0" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity=".9"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
     <g mask="url(#${id})">
       <rect width="120" height="150" fill="#FFFDF6"/>
       <rect x="10" y="10" width="100" height="130" rx="2" fill="${panel}"/>
       <rect x="13.5" y="13.5" width="93" height="123" rx="2" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 2" shape-rendering="auto"/>
       ${groups.join("")}
+      <rect class="logo-shine" x="-60" y="-20" width="44" height="190" fill="url(#${id}-shine)" shape-rendering="auto"/>
     </g>
   </svg>`;
 }
