@@ -58,9 +58,158 @@ function renderShared() {
 
   const logo = $("#logo");
   if (logo) {
-    const svg = stampSVG({ ...LOGO_STAMP, label: "" });
-    logo.innerHTML = svg.replace(">AN<", `>${initials(SITE.name)}<`);
+    logo.innerHTML = pixelLogoSVG(initials(SITE.name));
+    initLogoBounce(logo);
+    initLogoTear(logo);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Logo: letters shrink and bounce around the stamp on hover           */
+/* ------------------------------------------------------------------ */
+
+function initLogoBounce(logo) {
+  if (reduceMotion) return;
+  const W = 43, H = 59; // letter size incl. shadow, in stamp units
+  const box = { x0: 14, y0: 14, x1: 106, y1: 136 }; // inside the dashed border
+  const SMALL = 0.45, GRAVITY = 420;
+  let glyphs = [], hovering = false, raf = 0, last = 0;
+
+  function setup() {
+    glyphs = [...logo.querySelectorAll(":scope > svg .glyph")].map((node) => {
+      const hx = +node.dataset.x, hy = +node.dataset.y;
+      return { node, hx, hy, x: hx, y: hy, s: 1, vx: 0, vy: 0, q: 0 };
+    });
+  }
+
+  function draw(g) {
+    const sx = g.s * (1 + 0.28 * g.q), sy = g.s * (1 - 0.28 * g.q); // squash on landing
+    const x = g.x - ((sx - g.s) * W) / 2, y = g.y + (g.s - sy) * H;
+    g.node.setAttribute("transform", `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(${-g.hx} ${-g.hy})`);
+  }
+
+  function step(now) {
+    const dt = Math.min(0.033, (now - last) / 1000);
+    last = now;
+    let settled = true;
+    for (const g of glyphs) {
+      const target = hovering ? SMALL : 1;
+      g.s += (target - g.s) * Math.min(1, dt * 9);
+      g.q *= Math.pow(0.002, dt);
+      if (hovering) {
+        g.vy += GRAVITY * dt;
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        const maxX = box.x1 - W * g.s, maxY = box.y1 - H * g.s;
+        if (g.x < box.x0) { g.x = box.x0; g.vx = Math.abs(g.vx); }
+        if (g.x > maxX) { g.x = maxX; g.vx = -Math.abs(g.vx); }
+        if (g.y < box.y0) { g.y = box.y0; g.vy = Math.abs(g.vy); }
+        if (g.y > maxY) {
+          g.y = maxY;
+          g.vy = -Math.max(230, Math.abs(g.vy) * 0.92); // keep it bouncing
+          g.q = 1;
+        }
+        settled = false;
+      } else {
+        g.x += (g.hx - g.x) * Math.min(1, dt * 10);
+        g.y += (g.hy - g.y) * Math.min(1, dt * 10);
+        if (Math.abs(g.x - g.hx) + Math.abs(g.y - g.hy) + Math.abs(1 - g.s) > 0.05) settled = false;
+      }
+      draw(g);
+    }
+    if (settled) {
+      glyphs.forEach((g) => { g.x = g.hx; g.y = g.hy; g.s = 1; g.q = 0; g.node.removeAttribute("transform"); });
+      raf = 0;
+      return;
+    }
+    raf = requestAnimationFrame(step);
+  }
+
+  function run() {
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }
+
+  logo.addEventListener("pointerenter", () => {
+    if (!glyphs.length || !glyphs[0].node.isConnected) setup();
+    hovering = true;
+    glyphs.forEach((g, i) => {
+      g.vx = (i % 2 ? 1 : -1) * (70 + Math.random() * 60);
+      g.vy = -(120 + Math.random() * 120);
+    });
+    run();
+  });
+  logo.addEventListener("pointerleave", () => { hovering = false; run(); });
+  logo._resetBounce = () => { hovering = false; cancelAnimationFrame(raf); raf = 0; glyphs = []; };
+}
+
+/* ------------------------------------------------------------------ */
+/* Logo: click tears the stamp in two, a fresh one drops back in       */
+/* ------------------------------------------------------------------ */
+
+function tearLine() {
+  // A ragged line across the stamp, left to right, a little different each time.
+  const pts = [];
+  let y = 48 + Math.random() * 8;
+  const slope = Math.random() * 10 - 5;
+  for (let x = 0; x < 100; x += 3 + Math.random() * 4) {
+    pts.push([x, y]);
+    y = Math.max(38, Math.min(66, y + slope / 18 + (Math.random() * 5 - 2.5)));
+  }
+  pts.push([100, y]);
+  return pts;
+}
+
+function initLogoTear(logo) {
+  logo.addEventListener("click", (e) => {
+    e.preventDefault();
+    const goHome = document.body.dataset.page === "project";
+    const href = logo.getAttribute("href") || "index.html";
+    if (logo.classList.contains("tearing")) return;
+    if (reduceMotion) {
+      if (goHome) location.href = href;
+      else window.scrollTo({ top: 0 });
+      return;
+    }
+    const svg = logo.querySelector(":scope > svg");
+    const pts = tearLine();
+    const pct = pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`);
+    const shapes = {
+      top: `polygon(0 0, 100% 0, ${[...pct].reverse().join(", ")})`,
+      bottom: `polygon(${pct.join(", ")}, 100% 100%, 0 100%)`,
+    };
+    // White torn-paper fibres along the tear, drawn on from left to right.
+    const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${(x * 1.2).toFixed(1)} ${(y * 1.5).toFixed(1)}`).join(" ");
+    const fibre = `<svg class="tear-fibre" viewBox="0 0 120 150" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" pathLength="100" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${d}" pathLength="100" fill="none" stroke="#d9d4c7" stroke-width="1.2" stroke-linejoin="round" stroke-dasharray="1.2 1.8"/>
+    </svg>`;
+    const halves = ["top", "bottom"].map((side) => {
+      const half = el("div", { class: `logo-half ${side}`, "aria-hidden": "true" });
+      const copy = svg.cloneNode(true);
+      copy.querySelectorAll(".glyph").forEach((g) => g.removeAttribute("transform"));
+      half.append(copy);
+      half.insertAdjacentHTML("beforeend", fibre);
+      half.style.clipPath = shapes[side];
+      // The flap pivots on the far (right) end of the tear, so the left side goes first.
+      if (side === "bottom") half.style.transformOrigin = `100% ${pts[pts.length - 1][1].toFixed(1)}%`;
+      logo.append(half);
+      return half;
+    });
+    logo._resetBounce?.();
+    svg.querySelectorAll(".glyph").forEach((g) => g.removeAttribute("transform"));
+    logo.classList.remove("respawn");
+    logo.classList.add("tearing");
+    if (goHome) setTimeout(() => { location.href = href; }, 780);
+    setTimeout(() => {
+      halves.forEach((h) => h.remove());
+      logo.classList.remove("tearing");
+      if (goHome) return;
+      void logo.offsetWidth;
+      logo.classList.add("respawn");
+      setTimeout(() => logo.classList.remove("respawn"), 560);
+      if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "smooth" });
+    }, 880);
+  });
 }
 
 function contactLinks() {

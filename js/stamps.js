@@ -169,3 +169,47 @@ function stampYear(project) {
 }
 
 const LOGO_STAMP = { emblem: "monogram", color: "#1b1b1b", accent: "#FFD23F", label: "Game Design" };
+
+/*
+  Site logo: pixel-art initials on a perforated stamp (ink panel,
+  yellow pixels, coral shadow). 5 × 7 pixel letters; add more to
+  PIXEL_FONT if your initials need them.
+*/
+const PIXEL_FONT = {
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
+};
+
+function pixelLogoSVG(letters = "AN", { panel = "#141414", front = "#FFD23F", shadow = "#FF5A5F" } = {}) {
+  const id = `logo-perf-${++stampUid}`;
+  let holes = "";
+  // Same perforation spacing as the game stamps.
+  for (let x = 5; x < 120; x += 10) holes += `<circle cx="${x}" cy="0" r="4.2"/><circle cx="${x}" cy="150" r="4.2"/>`;
+  for (let y = 5; y < 150; y += 10) holes += `<circle cx="0" cy="${y}" r="4.2"/><circle cx="120" cy="${y}" r="4.2"/>`;
+  const glyphs = [...letters.toUpperCase()].map((ch) => PIXEL_FONT[ch]).filter(Boolean);
+  const c = 8;
+  const cols = glyphs.length * 6 - 1;
+  const ox = 10 + (100 - cols * c) / 2, oy = 10 + (130 - 7 * c) / 2;
+  // One group per letter (shadow + pixels), so each letter can move on its own.
+  const groups = glyphs.map((g, li) => {
+    const gx = ox + li * 6 * c;
+    let px = "", sh = "";
+    g.forEach((row, r) => [...row].forEach((v, ci) => {
+      if (v !== "1") return;
+      const x = gx + ci * c, y = oy + r * c;
+      const col = li * 6 + ci; // column index drives the glint timing
+      px += `<rect class="px" style="--c:${col}" x="${x}" y="${y}" width="${c}" height="${c}"/>`;
+      sh += `<rect x="${x + 3}" y="${y + 3}" width="${c}" height="${c}"/>`;
+    }));
+    return `<g class="glyph" data-x="${gx}" data-y="${oy}"><g class="px-shadow" fill="${shadow}">${sh}</g><g class="px-front" fill="${front}">${px}</g></g>`;
+  });
+  return `<svg class="stamp-svg pixel-logo" viewBox="0 0 120 150" shape-rendering="crispEdges" role="img" aria-label="${letters}" style="--px:${front}">
+    <defs><mask id="${id}"><rect width="120" height="150" fill="#fff"/><g fill="#000">${holes}</g></mask></defs>
+    <g mask="url(#${id})">
+      <rect width="120" height="150" fill="#FFFDF6"/>
+      <rect x="10" y="10" width="100" height="130" rx="2" fill="${panel}"/>
+      <rect x="13.5" y="13.5" width="93" height="123" rx="2" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1" stroke-dasharray="3 2" shape-rendering="auto"/>
+      ${groups.join("")}
+    </g>
+  </svg>`;
+}
