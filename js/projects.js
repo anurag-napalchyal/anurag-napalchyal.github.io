@@ -274,10 +274,21 @@ const PROJECTS = [
     coverFit: "contain",
     tags: ["Experience Design", "Feature Design"],
     links: [],
-    overview: "Game research and experience design internship at Gameskraft, working on a social revamp of Rummy Culture.",
+    overview:
+      "Rummy Culture is an online rummy game by Gameskraft. As a game researcher and experience design intern, I worked on its social revamp: adding social interaction between players and updating how the game flowed.",
     sections: [
-      { heading: "My role", body: "What you owned on this project." },
-      { heading: "Design highlights", body: "Two or three things you designed and why they worked." },
+      {
+        heading: "Social system structure",
+        body: "Built the structure for the game's social system, laying the base for social interaction between players that other social features could build on.",
+      },
+      {
+        heading: "Player profiles",
+        body: "Built the whole player profile system from the ground up, giving every player a social identity in the game.",
+      },
+      {
+        heading: "User experience flow",
+        body: "Updated the game's old user experience flow, reworking the journey through the game to fit the new social layer.",
+      },
     ],
     gallery: [],
   },
