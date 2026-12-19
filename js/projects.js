@@ -90,10 +90,23 @@ const PROJECTS = [
       { label: "Meta Horizon", url: "https://horizon.meta.com/world/881392728384664/" },
     ],
     overview:
-      "Scoop Up! is a fast-paced multiplayer world in Meta Horizon where teamwork, timing and accuracy matter: players chase down Flavour Monsters and catch the right ones.",
+      "Scoop Up! is a fast-paced multiplayer world in Meta Horizon Worlds where teamwork, timing and accuracy matter: players chase down Flavour Monsters and work together to catch the right ones. I took it from vertical-slice design through production to a playable MVP in a single 4-week cycle.",
     sections: [
-      { heading: "My role", body: "What you owned on this project." },
-      { heading: "Design highlights", body: "Two or three things you designed and why they worked." },
+      {
+        heading: "My role",
+        body: "As the freelance game designer, I owned the vertical-slice design and stayed with it through production, all the way to the MVP.",
+      },
+      {
+        heading: "A vertical slice in 4 weeks",
+        body: [
+          "The whole cycle, from design to a playable MVP, ran in 4 weeks.",
+          "The vertical slice set out the core loop of chasing and catching Flavour Monsters as a team, and that loop became the base of the MVP.",
+        ],
+      },
+      {
+        heading: "Playtest, change, repeat",
+        body: "I ran playtests throughout the cycle and fed the results straight back into the design. Every change that came out of playtesting went into the MVP before the 4 weeks were up.",
+      },
     ],
     gallery: [],
   },
